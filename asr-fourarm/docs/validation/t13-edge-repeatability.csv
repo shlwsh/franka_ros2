@@ -1,0 +1,6 @@
+station,trials,center_err_p95_mm,center_err_max_mm,tilt_max_deg,peak_joint_vel_deg_s,peak_mic_vel_mm_s,peak_mic_acc_mm_s2,verdict
+M0,20,0.5564,0.7953,0.1422,5.625,29.2854,17.6871,PASS
+MP,20,0.6699,0.7863,0.1857,4.4118,29.2854,17.6871,PASS
+MD,20,0.9026,0.9954,0.2225,4.4118,29.2854,17.6871,PASS
+MH,20,0.6892,0.693,0.1461,3.75,15.546,9.6618,PASS
+MX,20,0.823,0.8622,0.1747,5.625,13.3279,8.5019,PASS

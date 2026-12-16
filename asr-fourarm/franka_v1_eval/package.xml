@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>franka_v1_eval</name>
+  <version>0.1.0</version>
+  <description>V1 64-block (256-run) B0-B3 paired simulation orchestrator and S1-S4 recomputation.</description>
+  <maintainer email="maintainer@example.com">franka_ros2</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>franka_v1_motion</exec_depend>
+  <exec_depend>franka_v1_audio_sim</exec_depend>
+  <exec_depend>franka_v1_supervisor</exec_depend>
+  <test_depend>ament_pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

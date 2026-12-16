@@ -1,0 +1,11 @@
+path_version: v2.1-t13
+edges:
+  - {src: M0, dst: MP, duration_s: 5.1, min_clearance_mm: 20.383, quantified: true, enabled: true}
+  - {src: MP, dst: M0, duration_s: 5.1, min_clearance_mm: 20.383, quantified: true, enabled: true}
+  - {src: M0, dst: MD, duration_s: 5.1, min_clearance_mm: 20.383, quantified: true, enabled: true}
+  - {src: MD, dst: M0, duration_s: 5.1, min_clearance_mm: 20.383, quantified: true, enabled: true}
+  - {src: M0, dst: MH, duration_s: 5.0, min_clearance_mm: 20.383, quantified: true, enabled: true}
+  - {src: MH, dst: M0, duration_s: 5.0, min_clearance_mm: 20.383, quantified: true, enabled: true}
+  - {src: M0, dst: MX, duration_s: 5.0, min_clearance_mm: 18.142, quantified: true, enabled: true, note: "MARGINAL_REVIEW: clamp-to-L1 18.142 mm > 15 mm stop margin"}
+  - {src: MX, dst: M0, duration_s: 5.0, min_clearance_mm: 18.142, quantified: true, enabled: true, note: "MARGINAL_REVIEW: clamp-to-L1 18.142 mm > 15 mm stop margin"}
+unquantified_policy: disabled

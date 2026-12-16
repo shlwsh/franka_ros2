@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Run against the installed packages in a disposable, local simulation domain.
+set -eo pipefail
+seating="${1:-${V1_SEATING:-P1}}"
+description=$(ros2 pkg prefix --share franka_v1_description)
+bringup=$(ros2 pkg prefix --share franka_v1_sim_bringup)
+workspace=$(mktemp -d)
+echo "V1 output ($seating): $workspace" >&2
+cd "$workspace"
+export ROS_DOMAIN_ID=$((30 + RANDOM % 60)) ROS_LOCALHOST_ONLY=1 IGN_IP=127.0.0.1
+export IGN_PARTITION="v1_${workspace##*/}" ROS_LOG_DIR="$workspace/log"
+export GZ_PARTITION="$IGN_PARTITION"
+export IGN_GAZEBO_SYSTEM_PLUGIN_PATH="$(ros2 pkg prefix gz_ros2_control)/lib:$IGN_GAZEBO_SYSTEM_PLUGIN_PATH"
+cp "$description"/meshes/*.stl "$bringup/pilot/controllers.yaml" "$bringup/pilot/verify_motion.py" .
+python3 "$description/model.py" --seating "$seating"
+check_urdf model.urdf >&2
+exec python3 "$bringup/pilot/launch.py"

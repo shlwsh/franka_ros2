@@ -1,0 +1,4 @@
+<launch>
+  <executable cmd="$(find-exec ros2) run franka_v1_sim_bringup verify_stations"
+              output="screen" name="v1_station_regression" />
+</launch>

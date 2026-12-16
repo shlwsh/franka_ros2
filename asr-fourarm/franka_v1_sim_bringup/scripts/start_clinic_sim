@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Launch live V1 four-arm clinic simulation in Gazebo Fortress (GUI or headless).
+set -eo pipefail
+
+seating="${1:-${V1_SEATING:-P1}}"
+gui="${2:-${V1_GUI:-true}}"
+mode="${V1_MODE:-B3}"
+
+description=$(ros2 pkg prefix --share franka_v1_description)
+bringup=$(ros2 pkg prefix --share franka_v1_sim_bringup)
+workspace=$(mktemp -d /tmp/v1_fourarm_sim_XXXXXX)
+echo "V1 live simulation (seating=$seating, mode=$mode, gui=$gui): $workspace" >&2
+cd "$workspace"
+
+export ROS_LOCALHOST_ONLY=1
+export IGN_IP=127.0.0.1
+export IGN_GAZEBO_SYSTEM_PLUGIN_PATH="$(ros2 pkg prefix gz_ros2_control)/lib:${IGN_GAZEBO_SYSTEM_PLUGIN_PATH:-}"
+
+cp "$description"/meshes/*.stl "$bringup/pilot/controllers.yaml" "$bringup/pilot/verify_motion.py" .
+python3 "$description/model.py" --seating "$seating"
+check_urdf model.urdf >&2
+
+pids=()
+cleanup() {
+  for p in "${pids[@]}"; do
+    kill -TERM "$p" 2>/dev/null || true
+  done
+  wait 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
+ros2 run robot_state_publisher robot_state_publisher "$workspace/model.urdf" \
+  --ros-args -p use_sim_time:=true > state.log 2>&1 &
+pids+=($!)
+
+ros2 run ros_gz_bridge parameter_bridge \
+  /clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock > clock.log 2>&1 &
+pids+=($!)
+
+if [[ "$gui" == "true" ]]; then
+  ign gazebo -r -v 3 world.sdf > gz.log 2>&1 &
+else
+  ign gazebo -s -r -v 3 world.sdf > gz.log 2>&1 &
+fi
+pids+=($!)
+
+sleep 3
+
+ros2 run ros_gz_sim create -world consultation_world -name v1 -file "$workspace/model.urdf" > spawn.log 2>&1
+ros2 run controller_manager spawner joint_state_broadcaster --controller-manager-timeout 30 > jsb.log 2>&1
+ros2 run controller_manager spawner v1_arm_controller --controller-manager-timeout 30 > arm_ctrl.log 2>&1
+
+echo "V1 four-arm simulation READY (joint_state_broadcaster + v1_arm_controller active)." >&2
+
+if [[ "$gui" == "true" ]]; then
+  echo "Launching real-time interactive drag panel + RViz2 3D drag..." >&2
+  ros2 run franka_v1_sim_bringup interactive_drag > drag.log 2>&1 &
+  pids+=($!)
+  ros2 run rviz2 rviz2 -d "$bringup/config/v1_clinic.rviz" --ros-args -p use_sim_time:=true > rviz.log 2>&1 &
+  pids+=($!)
+fi
+
+wait

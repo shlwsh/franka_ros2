@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>franka_v1_description</name>
+  <version>0.1.0</version>
+  <description>V1 four-axis microphone arm model and visual meshes.</description>
+  <maintainer email="asr-fourarm@example.invalid">ASR Fourarm</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>franka_gazebo_bringup</exec_depend>
+  <exec_depend>gz_ros2_control</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

@@ -1,0 +1,7 @@
+scenario,total_chunks,expected_samples,gap_samples,duplicate_samples,outside_samples,max_f_motor_delta_dB,max_m_settle_delta_dB,verdict
+normal_handoff_M_F_M,20,32000,0,0,0,2.392,0.59,PASS
+clock_drift_120ppm,20,32000,0,0,0,2.392,0.59,PASS
+overlap_during_handoff,20,32000,0,0,0,2.392,0.59,PASS
+f_disconnect_gap_logged,18,32000,3200,0,0,2.392,0.59,PASS
+auth_revoke_truncate,10,16000,0,0,0,2.383,0.0,PASS
+s7_early_speech_interrupt,20,32000,0,0,0,2.383,0.58,PASS

@@ -1,0 +1,6 @@
+case,seating,true_m_deg,true_f_deg,ang_err_median_deg,xy_err_p95_mm,coverage_pct,cross_role_errors,verdict
+normal_P1,P1,72.68,123.69,1.294,37.839,98.33,0,PASS
+normal_D,P1,-72.68,-123.69,1.235,33.546,100.0,0,PASS
+normal_P2,P2,40.2,93.01,1.348,34.278,100.0,0,PASS
+reject_overlap,P1,0.0,0.0,0.0,0.0,0.0,0,PASS
+reject_collinear:rejected_small_intersection_angle,P1,10.0,20.0,0.0,0.0,0.0,0,PASS

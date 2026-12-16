@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双人拾音 · 自动调位演示</title><style>
+*{box-sizing:border-box}body{margin:auto;background:#f2f6f8;color:#142f45;font:15px/1.6 system-ui,"Noto Sans CJK SC",sans-serif;max-width:1180px;padding:26px}
+h1,h2,p{margin:0}h1{font-size:27px}h2{font-size:17px}header,nav,.flex{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}small,p{color:#4e6374}small{font-size:13px}
+nav{justify-content:flex-start;margin:20px 0}button{font:inherit;cursor:pointer;border:1px solid #c2ced7;color:#224461;background:white;border-radius:6px;padding:6px 15px}
+button:hover,button.on{background:#125968;color:white}main{display:grid;grid-template-columns:315px 1fr;gap:16px}section{background:white;border-radius:12px;padding:18px;border:1px solid #dae3e8}
+label{display:block;margin:12px 0 0}input{accent-color:#087c75}input[type=range]{width:100%;display:block;margin:8px 0 12px}output{float:right;font-weight:600;color:#087c75}
+hr{border:0;border-top:1px solid #dce5e7;margin:16px 0}svg{width:100%;max-height:367px;display:block}
+#decision{color:#08766e;font-size:21px;font-weight:700}.verdict{background:#ecf7f5;padding:12px 16px;border-radius:6px}table{font-size:14px;text-align:right;width:100%;border-collapse:collapse;margin:12px 0}th,td{padding:8px 5px;border-bottom:1px solid #e5eef1}th:first-child,td:first-child{text-align:left}tr.chosen{background:#dff4ec;font-weight:600}
+#result{margin-top:16px;overflow:auto}#result table{min-width:575px}details{margin:14px 0;color:#465d70}summary{cursor:pointer}#lock{color:#9b450f}
+@media(max-width:780px){body{padding:12px}main{grid-template-columns:1fr}section{padding:12px}h1{font-size:23px}}
+</style></head>
+<body><header><div><h1>双人拾音 · 自动调位演示</h1><p>从 M0 出发，先保护收音较差的一方，再判断是否值得移动。</p></div><small>V1 主动版　/　合成场景　/　离线计算</small></header>
+<nav id="presets"></nav>
+<main><section id="inputs"><h2>声场与运动条件</h2>
+<label>医生当前信噪比 <output id="od"></output><input id="d" type="range" min="5" max="30" value="22"></label>
+<label>患者当前信噪比 <output id="op"></output><input id="p" type="range" min="5" max="30" value="12"></label>
+<label>患者横坐标 X <output id="ox"></output><input id="x" type="range" min="410" max="920" step="10" value="530"></label>
+<label>患者纵坐标 Y <output id="oy"></output><input id="y" type="range" min="380" max="650" step="10" value="480"></label>
+<label>绕开遮挡的额外收益 <output id="og"></output><input id="g" type="range" min="0" max="6" step=".1" value="2.6"></label>
+<select id="b" aria-label="遮挡类型" style="padding:6px;font:inherit;width:100%"><option value="MP">向患者侧移可绕开遮挡</option><option value="MD">向医生侧移可绕开遮挡</option><option value="MH">升高可同时改善双方</option></select>
+<hr><label><input type="checkbox" id="auto" checked> 已允许自动调位</label><label><input type="checkbox" id="safe" checked> 路径无阻且参考路可接续</label><label><input type="checkbox" id="busy"> 正在发言或两人重叠</label></section>
+<section><div class="flex"><h2>双阵列方位交会</h2><small>蓝色为医生，绿色为患者，橙色为目标</small></div>
+<svg id="plan" viewBox="0 0 740 562" aria-label="声源与调位俯视图"></svg>
+<div class="verdict" aria-live="polite"><div id="decision"></div><p id="why"></p><p id="angles"></p></div>
+</section></main>
+<section id="result"><div class="flex"><h2>候选位置比较</h2><small>预测信噪比已扣除 0.6 dB 示例误差余量，M0 为当前读数</small></div>
+<table><thead><tr><th>候选位姿</th><th>中心坐标 / mm</th><th>医生 / dB</th><th>患者 / dB</th><th>较差一方增益</th><th>声学筛选</th></tr></thead><tbody id="scores"></tbody></table>
+<p>仅示范一次决策。默认已获录音授权，声源稳定，观测窗口、冷却时间与候选路径标定均通过。未接入真实房间、麦克风或电机。</p></section>
+<details><summary>计算口径与局限</summary>从模拟口部坐标生成两路方位，交会还原平面位置，高度取假定值。基于距离比和选定方向的合成遮挡补偿，计算移动后两位说话人的保守预测值。弱方低于 15 dB、改善至少 2 dB 且双方各自损失不超过 2 dB 时，才考虑移动。出发前仍须通过独立运动许可。俯视图中 MH 为升高姿态，实际位移以三维坐标为准。预测不是实测。</details>
+<script>
+const el=id=>document.getElementById(id), rad=Math.PI/180, fmt=x=>x.toFixed(1), R=([a,b,c,d])=>{
+ let r=220*Math.cos(b*rad)+180*Math.cos((b+c)*rad)+85;
+ return [r*Math.cos(a*rad),r*Math.sin(a*rad),155+220*Math.sin(b*rad)+180*Math.sin((b+c)*rad)]};
+const Q={M0:[0,55,-75,20],MP:[12,55,-75,20],MD:[-12,55,-75,20],MH:[0,60,-70,10],MX:[0,45,-60,15]};
+const C=R(Q.M0),F=[850,0,150],nameOf={M0:"保持",MP:"向患者侧移",MD:"向医生侧移",MH:"抬高",MX:"前伸"};
+const sets=[["患者弱声＋遮挡",22,12,530,480,2.6,"MP"],["医生弱声＋遮挡",11,23,530,480,3,"MD"],["双人受遮挡",12,13,530,480,4,"MH"],["斜坐无障碍",22,11,830,380,0,"MP"],["短答重叠",22,12,530,480,2.6,"MP",1],["路径受阻",22,12,530,480,2.6,"MP",0,1]];
+const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i])), angle=(a,p)=>Math.atan2(p[1]-a[1],p[0]-a[0]);
+const cross=(a,b)=>a[0]*b[1]-a[1]*b[0], unit=t=>[Math.cos(t),Math.sin(t)];
+function locate(p){let a=angle(C,p),b=angle(F,p),u=unit(a),v=unit(b),h=cross(u,v),t=cross([F[0]-C[0],0],v)/h;
+return {xy:[C[0]+t*u[0],C[1]+t*u[1],p[2]],ok:Math.abs(h)>=Math.sin(25*rad)&&t>0&&cross([F[0]-C[0],0],u)/h>0,az:[a/rad,b/rad]}}
+const project=p=>[88+p[0]*.438,309-p[1]*.438];
+function draw(D,P,to){
+ const A=project(C),B=project(F),T=project(to.pos),O=project([0,0]);
+ const line=(a,b,c,w=3,d='none')=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+d+'"/>';
+ const text=(a,s,c)=>'<text x="'+a[0]+'" y="'+a[1]+'" font-size="21" fill="'+c+'">'+s+'</text>';
+ const dot=(a,c)=>'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="12" fill="'+c+'" stroke="white" stroke-width="2"/>';
+ let body='<rect x="66.1" y="155.7" width="525.6" height="306.6" rx="9" fill="#f1f6f8" stroke="#9bb0c1"/>';
+ for(let [q,c,s] of [[D,'#26669c','医生'],[P,'#067c6c','患者']]){
+ let z=project(q); body+=line(A,z,c,3,'7 6')+line(B,z,c,3,'7 6')+dot(z,c)+text([z[0]+18,z[1]+8],s+' '+q.slice(0,2).map(Math.round).join(', '),c)}
+ const n='#203d56',o='#b95411';
+ body+=line(O,A,n,10)+dot(O,n)+dot(A,n)+dot(B,n)+text([B[0]+19,B[1]+6],'F 固定',n)+text([65,345],'J1',n)+text([200,to.id=='MD'?283:350],'M0',n);
+ if(to.id!='M0')body+=line(O,T,o,4)+dot(T,o)+text([T[0]-75,T[1]+(to.id=='MD'?36:-27)],to.id+' '+nameOf[to.id],o);
+ el('plan').innerHTML=body
+}
+function refresh(){
+ const val=id=>+el(id).value;
+ for(const id of ['d','p','x','y','g'])el('o'+id).value=val(id)+('xy'.includes(id)?' mm':' dB');
+ const sources=[locate([530,-480,460]),locate([val('x'),val('y'),420])],raw=[val('d'),val('p')],min=Math.min(...raw);
+ const list=Object.keys(Q).map(id=>{
+  let pos=R(Q[id]),score=sources.map(({xy},i)=>raw[i]+(id=='M0'?0:20*Math.log10(dist(C,xy)/dist(pos,xy))-.6+((id==el('b').value&&(id=='MH'||id==(i?'MP':'MD')))?val('g'):0)));
+  let gain=Math.min(...score)-min,pass=id!='M0'&&min<15&&gain>=2&&score.every((v,i)=>v>=raw[i]-2);
+  return {id,pos,score,gain,pass}
+ });
+ const best=list.filter(t=>t.pass).sort((a,b)=>b.gain-a.gain||dist(a.pos,C)-dist(b.pos,C))[0];
+ let reason=!el('auto').checked?'自动许可关闭':!el('safe').checked?'路径受阻或参考路不可用':el('busy').checked?'正在发言，暂缓机械动作':sources.some(a=>!a.ok)?'交会角不满足定位要求':min>=15?'双方均达到示例门槛':!best?'改善不足或另一方损失过大':'';
+ let target=reason?list[0]:best;
+ el('decision').textContent=target.id+'　'+nameOf[target.id]+(reason?'':'　预计弱方改善 '+fmt(target.gain)+' dB');
+ el('why').textContent=reason||'关节目标 '+Q[target.id].map(x=>x+'°').join(' / ')+'，到位后仍需复听确认。';
+ el('angles').textContent='患者方位角 M / F 为 '+sources[1].az.map(x=>fmt(x)+'°').join(' / ')+'，交会坐标 ('+sources[1].xy.slice(0,2).map(Math.round).join(', ')+') mm。';
+ el('scores').innerHTML=list.map(t=>'<tr class="'+(t.id==target.id?'chosen':'')+'"><td>'+t.id+' '+nameOf[t.id]+'</td><td>'+t.pos.map(Math.round).join(', ')+'</td><td>'+fmt(t.score[0])+'</td><td>'+fmt(t.score[1])+'</td><td>'+fmt(t.gain)+' dB</td><td>'+(t.id=='M0'?'当前':t.pass?'通过':'不通过')+'</td></tr>').join('');
+ draw(sources[0].xy,sources[1].xy,target)
+}
+sets.forEach(a=>{const b=document.createElement('button');b.textContent=a[0];b.onclick=()=>{document.querySelectorAll('button').forEach(j=>j.classList.toggle('on',j==b));['d','p','x','y','g','b'].forEach((id,i)=>el(id).value=a[i+1]);el('auto').checked=true;el('busy').checked=!!a[7];el('safe').checked=!a[8];refresh()};el('presets').append(b)});
+el('inputs').oninput=()=>{document.querySelectorAll('button').forEach(b=>b.classList.remove('on'));refresh()};document.querySelector('button').click()
+</script></body></html>

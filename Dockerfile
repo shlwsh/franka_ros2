@@ -17,6 +17,9 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         bash-completion \
         curl \
+        fontconfig \
+        fonts-wqy-microhei \
+        fonts-wqy-zenhei \
         gdb \
         git \
         nano \

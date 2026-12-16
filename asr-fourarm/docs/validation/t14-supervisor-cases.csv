@@ -1,0 +1,13 @@
+case,expected,actual,target,reason,verdict
+v21_distance_only_hold,HOLD,HOLD,-,no_eligible_candidate:gain_below_2dB,PASS
+v21_occlusion_gain_move,MOVE,MOVE,MP,approved_gain_3.22dB,PASS
+v21_k4_disabled_reject,REJECT,REJECT,-,k4_auto_disabled,PASS
+v21_f_unconfirmed_reject,REJECT,REJECT,-,f_handoff_not_confirmed,PASS
+v21_overlap_reject,REJECT,REJECT,-,overlap_speech_active,PASS
+v21_obstacle_hold,HOLD,HOLD,-,no_eligible_candidate:gain_below_2dB,PASS
+unreliable_loc_reject,REJECT,REJECT,-,localization_unreliable,PASS
+control_k2_stop,STOP,STOP,-,control_box_or_auth_stop,PASS
+control_k3_hard_mute,STOP,STOP,-,control_box_or_auth_stop,PASS
+control_k5_estop,STOP,STOP,-,control_box_or_auth_stop,PASS
+post_move_gain_keep,KEEP,KEEP,MP,post_move_gain_verified,PASS
+post_move_insufficient_rollback,ROLLBACK,ROLLBACK,M0,insufficient_post_move_gain,PASS

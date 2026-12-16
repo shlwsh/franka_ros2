@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Continuous smooth five-station demo motion for V1 four-arm clinic Gazebo presentation."""
+import argparse
+import math
+import time
+import rclpy
+from rclpy.action import ActionClient
+from rclpy.qos import qos_profile_sensor_data
+from action_msgs.msg import GoalStatus
+from control_msgs.action import FollowJointTrajectory as Follow
+from sensor_msgs.msg import JointState
+from trajectory_msgs.msg import JointTrajectoryPoint
+
+STATIONS = {
+    'M0': ([0.0, 55.0, -75.0, 20.0], '中位基准 M0'),
+    'MP': ([12.0, 55.0, -75.0, 20.0], '患者侧偏航 MP (+12°)'),
+    'MD': ([-12.0, 55.0, -75.0, 20.0], '医生侧偏航 MD (-12°)'),
+    'MH': ([0.0, 60.0, -70.0, 10.0], '抬高避障 MH (+41 mm)'),
+    'MX': ([0.0, 45.0, -60.0, 15.0], '前伸拾音 MX (+34 mm)'),
+}
+SEQUENCE = ['MP', 'M0', 'MD', 'M0', 'MH', 'M0', 'MX', 'M0']
+NAMES = ['v1_j1', 'v1_j2', 'v1_j3', 'v1_j4']
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Smooth V1 four-arm clinic demo loop.')
+    parser.add_argument('--loop', action='store_true', default=True, help='Loop continuously')
+    parser.add_argument('--once', action='store_true', help='Run one full 8-edge cycle and exit')
+    parser.add_argument('--dwell', type=float, default=1.5, help='Dwell time at each station (s)')
+    args = parser.parse_args()
+
+    rclpy.init()
+    node = rclpy.create_node('v1_demo_motion', cli_args=['--ros-args', '-p', 'use_sim_time:=true'])
+    client = ActionClient(node, Follow, '/v1_arm_controller/follow_joint_trajectory')
+    latest_q = [0.0, 55.0, -75.0, 20.0]
+    got_state = False
+
+    def on_js(msg):
+        nonlocal latest_q, got_state
+        try:
+            latest_q = [math.degrees(msg.position[msg.name.index(n)]) for n in NAMES]
+            got_state = True
+        except ValueError:
+            pass
+
+    node.create_subscription(JointState, 'joint_states', on_js, qos_profile_sensor_data)
+
+    if not client.wait_for_server(timeout_sec=20.0):
+        raise TimeoutError('v1_arm_controller action server unavailable')
+
+    while not got_state and rclpy.ok():
+        rclpy.spin_once(node, timeout_sec=0.1)
+
+    def send_move(target_deg, duration_s, label):
+        print(f'[V1 Demo] -> {label} ({duration_s:.1f}s) | q={target_deg}', flush=True)
+        goal = Follow.Goal()
+        goal.trajectory.joint_names = NAMES
+        for pose, t in [(latest_q, 0.0), (target_deg, duration_s)]:
+            pt = JointTrajectoryPoint()
+            pt.positions = [math.radians(a) for a in pose]
+            pt.velocities = [0.0] * 4
+            pt.accelerations = [0.0] * 4
+            pt.time_from_start = rclpy.duration.Duration(nanoseconds=round(t * 1e9)).to_msg()
+            goal.trajectory.points.append(pt)
+        fut = client.send_goal_async(goal)
+        while not fut.done() and rclpy.ok():
+            rclpy.spin_once(node, timeout_sec=0.05)
+        gh = fut.result()
+        if not gh.accepted:
+            print('[V1 Demo] Goal rejected, retrying...', flush=True)
+            return
+        res_fut = gh.get_result_async()
+        while not res_fut.done() and rclpy.ok():
+            rclpy.spin_once(node, timeout_sec=0.05)
+        res = res_fut.result()
+        if res.status == GoalStatus.STATUS_SUCCEEDED:
+            tilt = abs(sum(latest_q[1:]))
+            print(f'[V1 Demo] Arrived {label} | q={[round(x, 2) for x in latest_q]} | tilt={tilt:.3f}°', flush=True)
+        end_t = time.monotonic() + args.dwell
+        while time.monotonic() < end_t and rclpy.ok():
+            rclpy.spin_once(node, timeout_sec=0.05)
+
+    cycle = 0
+    try:
+        while rclpy.ok():
+            cycle += 1
+            print(f'=== V1 四轴拾音臂诊室演示 第 {cycle} 轮 ===', flush=True)
+            prev = 'M0'
+            for st in SEQUENCE:
+                q_tgt, label = STATIONS[st]
+                dur = 5.1 if ({st, prev} & {'MP', 'MD'}) else 5.0
+                send_move(q_tgt, dur, label)
+                prev = st
+            if args.once:
+                break
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,31 @@
+stations:
+  M0:
+    q_deg: [0.0, 55.0, -75.0, 20.0]
+    target_mm: [380.3, 0.0, 273.6]
+    role: neutral_reference
+  MP:
+    q_deg: [12.0, 55.0, -75.0, 20.0]
+    target_mm: [372.0, 79.1, 273.6]
+    role: patient_bias
+  MD:
+    q_deg: [-12.0, 55.0, -75.0, 20.0]
+    target_mm: [372.0, -79.1, 273.6]
+    role: doctor_bias
+  MH:
+    q_deg: [0.0, 60.0, -70.0, 10.0]
+    target_mm: [372.3, 0.0, 314.3]
+    role: elevated_occlusion_bypass
+  MX:
+    q_deg: [0.0, 45.0, -60.0, 15.0]
+    target_mm: [414.4, 0.0, 264.0]
+    role: forward_reach
+joint_limits_deg:
+  v1_j1: [-20.0, 20.0]
+  v1_j2: [40.0, 65.0]
+  v1_j3: [-85.0, -50.0]
+  v1_j4: [0.0, 35.0]
+soft_envelope:
+  max_joint_vel_deg_s: 6.0
+  max_mic_vel_mm_s: 30.0
+  max_mic_acc_mm_s2: 60.0
+  max_tilt_deg: 1.0
