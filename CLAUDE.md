@@ -40,6 +40,7 @@ franka_ros2/
 ├── docs/ docs-zh/              # English/Chinese documentation
 ├── scripts/                    # helper scripts (testall.sh, start.sh, startapi.sh, etc.)
 ├── doctor/paper1/              # 论文 I 算法主仓（Edge-IQA + LangGraph，与本仓同仓）
+├── doctor/paper2/              # 论文 II 符号链接，实体在同级仓库 p2-knowledge
 ├── dependency.repos            # 外部依赖 VCS 清单（libfranka 0.20.4, franka_description 2.7.0）
 ├── .cursorrules                # 中文交互规则
 ├── .clang-format               # Chromium style (C++11, 100 cols)

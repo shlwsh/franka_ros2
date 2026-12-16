@@ -1,2 +1,0 @@
-"""Paper II tool adapters."""
-
