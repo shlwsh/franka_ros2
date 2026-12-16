@@ -3,7 +3,7 @@
  */
 
 import { existsSync } from 'fs';
-import { access } from 'fs/promises';
+import { access, rm, writeFile } from 'fs/promises';
 import { exec, execFile } from 'child_process';
 import * as path from 'path';
 import { promisify } from 'util';
@@ -484,12 +484,8 @@ export async function gitAdd(files: string[] = ['.']): Promise<void> {
 }
 
 export async function gitCommit(message: string): Promise<void> {
-  const paragraphs = message
-    .split(/\n\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-
-  if (paragraphs.length === 0) {
+  let body = message.trim();
+  if (!body) {
     throw new Error('提交信息为空');
   }
 
@@ -497,15 +493,23 @@ export async function gitCommit(message: string): Promise<void> {
     const name = (await execGit('git config --get user.name')).trim();
     const email = (await execGit('git config --get user.email')).trim();
     const trailer = `Signed-off-by: ${name} <${email}>`;
-    if (name && email && !message.includes('Signed-off-by:')) {
-      paragraphs.push(trailer);
+    if (name && email && !body.includes('Signed-off-by:')) {
+      body = `${body}\n\n${trailer}`;
     }
   } catch {
     // 未配置 user.name / user.email 时仍提交，由远端或钩子决定是否接受
   }
 
-  const args = paragraphs.map((p) => `-m ${JSON.stringify(p)}`).join(' ');
-  await execGit(`git commit ${args}`);
+  const msgPath = path.join(getRepoRoot(), '.git', 'MYGIT_COMMIT_MSG');
+  await writeFile(msgPath, `${body}\n`, 'utf8');
+  try {
+    await execFileAsync('git', ['commit', '-F', msgPath], {
+      cwd: getRepoRoot(),
+      maxBuffer: 32 * 1024 * 1024,
+    });
+  } finally {
+    await rm(msgPath, { force: true });
+  }
 }
 
 export async function gitPush(
