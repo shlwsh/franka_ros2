@@ -14,6 +14,8 @@ services:
     stdin_open: true
     volumes:
       - ./:/ros2_ws/src
+      # doctor/paper1 -> ../../p1-image/paper1，容器内解析为 /ros2_ws/p1-image/paper1
+      - ../p1-image:/ros2_ws/p1-image
       - /tmp/.X11-unix:/tmp/.X11-unix
       - ./limits.conf:/etc/security/limits.conf
       - /dev:/dev

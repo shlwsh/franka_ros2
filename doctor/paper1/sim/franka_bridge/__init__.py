@@ -1,1 +1,0 @@
-# Franka HTTP bridge client.

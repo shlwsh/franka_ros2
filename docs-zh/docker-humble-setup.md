@@ -1,6 +1,6 @@
 # Franka ROS 2 Docker（Humble）开发环境说明
 
-> **现行入口已改为** [sop/开发环境安装部署手册_v1.1_20261216-101204.md](./sop/开发环境安装部署手册_v1.1_20261216-101204.md)。本文只保留当时的短篇记录，不再单独作为安装步骤。
+> **现行入口已改为** [sop/开发环境安装部署手册_v1.2_20261216-103646.md](./sop/开发环境安装部署手册_v1.2_20261216-103646.md)。本文只保留当时的短篇记录，不再单独作为安装步骤。
 
 > 对应官方 [README.md](../README.md) 的 **Docker Container Installation / Option A**。  
 > 适用本机：Ubuntu 24.04（Noble）/ aarch64；主机无本机 Humble apt 包，故采用容器内 Humble。
@@ -103,7 +103,7 @@ docker compose down -t 0
 
 ## 8. 论文 I 课题 Python
 
-算法虚拟环境在宿主机 `franka_api_server/.venv`；带 `rclpy` 的 API 环境在容器内 `franka_api_server/.venv-humble`。变量见 [paper1/V19/ENV.md](../doctor/paper1/docs-zh/V19/ENV.md)，安装步骤见 [sop/开发环境安装部署手册_v1.1_20261216-101204.md](./sop/开发环境安装部署手册_v1.1_20261216-101204.md)。
+算法虚拟环境在宿主机 `franka_api_server/.venv`；带 `rclpy` 的 API 环境在容器内 `franka_api_server/.venv-humble`。变量见 [paper1/V19/ENV.md](../doctor/paper1/docs-zh/V19/ENV.md)，安装步骤见 [sop/开发环境安装部署手册_v1.2_20261216-103646.md](./sop/开发环境安装部署手册_v1.2_20261216-103646.md)。
 
 ## 9. 与本机 Jazzy 文档的关系
 

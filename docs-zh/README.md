@@ -29,7 +29,7 @@ wsl中可以
 
 ## 安装与配置
 
-> **本机现行安装步骤：** [sop/开发环境安装部署手册_v1.1_20261216-101204.md](./sop/开发环境安装部署手册_v1.1_20261216-101204.md)。  
+> **本机现行安装步骤：** [sop/开发环境安装部署手册_v1.2_20261216-103646.md](./sop/开发环境安装部署手册_v1.2_20261216-103646.md)。  
 > 说明检索见仓库根目录 [项目说明手册.md](../项目说明手册.md)，任务台账见 [docs/todo/CURRENT.md](../docs/todo/CURRENT.md)。  
 > [docker-humble-setup.md](./docker-humble-setup.md) 只保留为短篇备忘；Jazzy 适配见 [install-guide-jazzy.md](./install-guide-jazzy.md)。
 
@@ -292,5 +292,5 @@ franka_ros2 的所有包均采用 Apache 2.0 许可证。
 | [doctor/paper1/README.md](../doctor/paper1/README.md) | 算法、实验与复现入口 |
 | [AGENTS.md](../AGENTS.md) | 开发指南（中文，测试、提交约定） |
 | [install-guide-jazzy.md](./install-guide-jazzy.md) | ROS 2 Jazzy 安装指南 |
-| [sop/开发环境安装部署手册_v1.1_20261216-101204.md](./sop/开发环境安装部署手册_v1.1_20261216-101204.md) | **现行**开发环境安装部署手册 |
+| [sop/开发环境安装部署手册_v1.2_20261216-103646.md](./sop/开发环境安装部署手册_v1.2_20261216-103646.md) | **现行**开发环境安装部署手册 |
 | [docker-humble-setup.md](./docker-humble-setup.md) | Docker Humble 短篇备忘（已被上一行手册取代） |

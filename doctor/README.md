@@ -1,17 +1,13 @@
-# doctor — 论文与数据集
+# doctor
 
-本目录收拢论文 I，准备下一步整目录拆成单独项目。
+这里只保留兼容入口。论文 I 的代码、实验、文稿和数据集已经迁到独立项目 `p1-image`。
 
-| 路径 | 说明 |
-|------|------|
-| [paper1/](paper1/) | 算法、实验、中英文文稿、中文文档、复现脚本、Cursor 技能 |
-| `datasets/` | 数据集（与 paper1 实验共用） |
+| 路径 | 实际位置 |
+|------|----------|
+| `paper1/` | `../../p1-image/paper1` |
+| `datasets/` | `../../p1-image/datasets` |
+| `STRUCTURE.md` | `../../p1-image/STRUCTURE.md` |
 
-仍留在 `franka_ros2` 的部分：
+从本仓库执行 `cd doctor/paper1` 会进入那份算法树。`franka_api_server` 在未设置 `PAPER1_ROOT` 时也会找到它。容器需要把 `p1-image` 挂到 `/ros2_ws/p1-image`，`docker-compose.yml` 已包含该挂载。
 
-- `franka_api_server` 的 vision、skills 和 `PAPER1_MODE` 网关
-- 开发环境安装手册（`docs-zh/sop/`）
-
-拆出之后，机器人仓用 `PAPER1_ROOT` 指向 `paper1/`。需要机械臂的脚本读取 `FRANKA_ROS2_ROOT`。
-
-环境变量的现行说明：[paper1/docs-zh/V19/ENV.md](paper1/docs-zh/V19/ENV.md)。
+仍留在本仓库的部分：`franka_api_server` 的 vision、skills 和 `PAPER1_MODE`。

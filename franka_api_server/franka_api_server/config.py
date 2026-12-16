@@ -10,9 +10,18 @@ def _env_bool(name: str, default: bool = False) -> bool:
 
 
 def _default_paper1_root() -> str:
-    # franka_ros2 workspace root: .../franka_api_server/franka_api_server/config.py -> parents[2]
+    # .../franka_api_server/franka_api_server/config.py -> parents[2] is the robot repo.
+    # The algorithm tree lives in the sibling project p1-image/paper1.
+    # doctor/paper1 remains a symlink for older paths.
     workspace = Path(__file__).resolve().parents[2]
-    return str(workspace / 'doctor' / 'paper1')
+    candidates = [
+        workspace.parent / 'p1-image' / 'paper1',
+        workspace / 'doctor' / 'paper1',
+    ]
+    for path in candidates:
+        if (path / 'edge_iqa').is_dir():
+            return str(path.resolve())
+    return str(candidates[0])
 
 
 class Settings:
@@ -33,7 +42,7 @@ class Settings:
             os.getenv('FRANKA_API_MAX_VELOCITY_SCALING', '0.5')
         )
 
-        # Paper I (V19) — algorithm tree lives in this repo under doctor/paper1/
+        # Paper I (V19) — algorithm tree is p1-image/paper1 (doctor/paper1 is a symlink).
         self.paper1_mode = _env_bool('PAPER1_MODE', False)
         self.paper1_root = os.getenv('PAPER1_ROOT', _default_paper1_root())
         self.paper1_upload_dir = os.getenv(
