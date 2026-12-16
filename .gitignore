@@ -27,3 +27,4 @@ doctor/datasets
 .agent/mcp-servers/scholar-downloader/config/library_credentials.json
 node_modules
 temp/
+.cache/
