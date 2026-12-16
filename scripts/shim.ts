@@ -1,4 +1,5 @@
 import { ChatOpenAI } from '@langchain/openai';
+import { spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'fs';
 import * as path from 'path';
 import { config } from 'dotenv';
@@ -10,11 +11,64 @@ config({ path: path.join(REPO_ROOT, '.env.mygit') });
 config({ path: path.join(REPO_ROOT, '.env') });
 config({ path: path.join(REPO_ROOT, '.env.local'), override: true });
 
-/** 仅用于 LLM 请求，不写入 process.env，避免干扰 git push */
-export const llmHttpProxy =
-  process.env.MYGIT_HTTP_PROXY ||
-  process.env.HTTPS_PROXY ||
-  process.env.https_proxy;
+function proxyPortOpen(proxyUrl: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(proxyUrl.includes('://') ? proxyUrl : `http://${proxyUrl}`);
+  } catch {
+    return false;
+  }
+  const port = Number(parsed.port || (parsed.protocol === 'https:' ? 443 : 80));
+  const probe = spawnSync(
+    'python3',
+    [
+      '-c',
+      'import socket,sys\n'
+        + 's=socket.socket();s.settimeout(0.4)\n'
+        + 'try:\n'
+        + ' s.connect((sys.argv[1], int(sys.argv[2])));sys.exit(0)\n'
+        + 'except OSError:\n'
+        + ' sys.exit(1)\n',
+      parsed.hostname,
+      String(port),
+    ],
+    { timeout: 1500 },
+  );
+  return probe.status === 0;
+}
+
+/** 配置里的代理端口没开时，改用当前环境或本机常见端口。 */
+function resolveHttpProxy(): string | undefined {
+  const candidates = [
+    process.env.MYGIT_HTTP_PROXY,
+    process.env.HTTPS_PROXY,
+    process.env.https_proxy,
+    process.env.HTTP_PROXY,
+    process.env.http_proxy,
+    'http://127.0.0.1:7897',
+    'http://127.0.0.1:7890',
+  ];
+  const seen = new Set<string>();
+  for (const raw of candidates) {
+    const value = raw?.trim();
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    const normalized = (value.includes('://') ? value : `http://${value}`).replace(
+      /\/$/,
+      '',
+    );
+    if (proxyPortOpen(normalized)) return normalized;
+  }
+  return undefined;
+}
+
+const resolvedHttpProxy = resolveHttpProxy();
+if (resolvedHttpProxy) {
+  process.env.MYGIT_HTTP_PROXY = resolvedHttpProxy;
+}
+
+/** LLM 与 GitHub 推送共用当前可达的 HTTP 代理 */
+export const llmHttpProxy = resolvedHttpProxy;
 
 const LOG_FILE = path.resolve(REPO_ROOT, 'logs', 'app.log');
 

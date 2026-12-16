@@ -204,8 +204,12 @@ def main():
     model = config.get("DASHSCOPE_MODEL")
     github_token = config.get("GITHUB_TOKEN") or config.get("GH_TOKEN")
 
-    if not all([api_key, base_url, model]):
-        print("❌ 错误: 配置缺少 DASHSCOPE_API_KEY / DASHSCOPE_BASE_URL / DASHSCOPE_MODEL")
+    use_ai = config.get("MYGIT_USE_AI") == "1" or os.environ.get("MYGIT_USE_AI") == "1"
+    use_ai = use_ai or config.get("MYGIT_FORCE_AI") == "1" or os.environ.get("MYGIT_FORCE_AI") == "1"
+    if os.environ.get("MYGIT_NO_AI") == "1":
+        use_ai = False
+    if use_ai and not all([api_key, base_url, model]):
+        print("❌ 错误: 已打开大模型摘要，但配置缺少 DASHSCOPE_API_KEY / DASHSCOPE_BASE_URL / DASHSCOPE_MODEL")
         sys.exit(1)
 
     proxy_url = resolve_proxy(config)
@@ -233,64 +237,77 @@ def main():
     if any(any(vf in line for vf in version_files) for line in changes):
         print("\n⚠️ 检测到版本或构建配置文件变更，建议确认是否需要更新版本号。")
 
-    print("\n🤖 正在使用 AI 生成提交信息...")
+    print("\n📝 正在生成提交说明...")
     commit_msg = ""
     subprocess.run("git add .", shell=True, check=True)
     diff_content = run_command("git diff --cached") or ""
 
-    try:
-        if len(diff_content) > 15000:
-            diff_content = diff_content[:15000] + "\n... (Diff truncated)"
-
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        }
-        payload = {
-            "model": model,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "你是一个专业的 Git 提交信息生成助手。请根据代码变更生成简洁、清晰的中文提交信息。\n"
-                        "规范：第一行使用 Conventional Commits 前缀（feat/fix/docs/chore 等），"
-                        "不超过 50 字；使用中文；不要 Markdown 代码块或多余解释。"
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": f"变更摘要:\n{status_output}\n\n变更详情:\n{diff_content}",
-                },
-            ],
-            "max_tokens": 500,
-            "temperature": 0.7,
-        }
-
-        session = requests.Session()
-        resp = call_dashscope_api(
-            session,
-            f"{base_url}/chat/completions",
-            headers,
-            payload,
-            proxy_url,
-        )
-        commit_msg = resp.json()["choices"][0]["message"]["content"].strip()
-        if commit_msg.startswith("```"):
-            lines = commit_msg.split("\n")
-            if lines[0].startswith("```"):
-                lines = lines[1:]
-            if lines and lines[-1].strip() == "```":
-                lines = lines[:-1]
-            commit_msg = "\n".join(lines).strip()
-
-    except Exception as e:
-        print(f"⚠️ AI 生成提交信息失败 ({e})，正在使用托底逻辑...")
+    if not use_ai:
+        kept = []
+        for line in changes:
+            path = line[3:].strip() if len(line) > 3 else line.strip()
+            if any(part in path for part in (".venv/", "node_modules/", ".cache/", "__pycache__/")):
+                continue
+            kept.append(path)
+        shown = kept[:12]
+        body = "\n".join(f"- {path}" for path in shown)
+        if len(kept) > len(shown):
+            body += f"\n- … 另有 {len(kept) - len(shown)} 个路径"
         today = datetime.now().strftime("%Y-%m-%d")
-        commit_msg = (
-            f"chore: 自动同步代码变更 ({today})\n\n"
-            f"变更摘要：\n{status_output}\n\n"
-            "由于 AI 生成失败，此信息由系统自动生成。"
-        )
+        commit_msg = f"chore: 更新仓库文件 ({today})\n\n{body}\n"
+    else:
+        try:
+            if len(diff_content) > 15000:
+                diff_content = diff_content[:15000] + "\n... (Diff truncated)"
+
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            }
+            payload = {
+                "model": model,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": (
+                            "你是一个专业的 Git 提交信息生成助手。请根据代码变更生成简洁、清晰的中文提交信息。\n"
+                            "规范：第一行使用 Conventional Commits 前缀（feat/fix/docs/chore 等），"
+                            "不超过 50 字；使用中文；不要 Markdown 代码块或多余解释。"
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": f"变更摘要:\n{status_output}\n\n变更详情:\n{diff_content}",
+                    },
+                ],
+                "max_tokens": 500,
+                "temperature": 0.7,
+            }
+
+            session = requests.Session()
+            resp = call_dashscope_api(
+                session,
+                f"{base_url}/chat/completions",
+                headers,
+                payload,
+                proxy_url,
+            )
+            commit_msg = resp.json()["choices"][0]["message"]["content"].strip()
+            if commit_msg.startswith("```"):
+                lines = commit_msg.split("\n")
+                if lines[0].startswith("```"):
+                    lines = lines[1:]
+                if lines and lines[-1].strip() == "```":
+                    lines = lines[:-1]
+                commit_msg = "\n".join(lines).strip()
+        except Exception as e:
+            print(f"⚠️ AI 生成提交信息失败 ({e})，正在使用托底逻辑...")
+            today = datetime.now().strftime("%Y-%m-%d")
+            commit_msg = (
+                f"chore: 自动同步代码变更 ({today})\n\n"
+                f"变更摘要：\n{status_output}\n\n"
+                "由于 AI 生成失败，此信息由系统自动生成。"
+            )
 
     print("\n提交信息：")
     print("──────────────────────────────────────────────────")

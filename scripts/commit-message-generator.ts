@@ -1,6 +1,7 @@
 /**
- * 提交信息生成器
- * 优先使用 LLM 分析变更；不可用时按规则生成（见 .agents/workflows/mygit.md）
+ * 提交信息生成器。
+ * 默认按变更路径写中文说明，不请求大模型。
+ * 仅当 MYGIT_USE_AI=1 或 MYGIT_FORCE_AI=1 时才调用模型。
  */
 
 import { HumanMessage } from '@langchain/core/messages';
@@ -19,6 +20,7 @@ export type CommitMessageResult = {
   message: string;
   source: 'ai' | 'rules';
   rulesReason?:
+    | 'rules-default'
     | 'no-key'
     | 'binary-only'
     | 'binary-mixed'
@@ -27,6 +29,14 @@ export type CommitMessageResult = {
     | 'ai-timeout'
     | 'ai-error';
 };
+
+/** 默认不调用大模型。MYGIT_NO_AI=1 会覆盖打开 AI 的开关。 */
+export function usesAiCommitMessage(): boolean {
+  if (process.env.MYGIT_NO_AI === '1' || process.env.MYGIT_FAST_RULES === '1') {
+    return false;
+  }
+  return process.env.MYGIT_USE_AI === '1' || process.env.MYGIT_FORCE_AI === '1';
+}
 
 function allChangedFiles(status: GitChangeStatus): string[] {
   return [
@@ -38,8 +48,10 @@ function allChangedFiles(status: GitChangeStatus): string[] {
 }
 
 function shouldUseAi(status: GitChangeStatus): { use: boolean; reason?: CommitMessageResult['rulesReason'] } {
-  if (process.env.MYGIT_NO_AI === '1' || process.env.MYGIT_FAST_RULES === '1') {
-    return { use: false, reason: 'fast-mode' };
+  if (!usesAiCommitMessage()) {
+    const skipped =
+      process.env.MYGIT_NO_AI === '1' || process.env.MYGIT_FAST_RULES === '1';
+    return { use: false, reason: skipped ? 'fast-mode' : 'rules-default' };
   }
   if (!isLlmConfigured()) {
     return { use: false, reason: 'no-key' };
@@ -79,6 +91,7 @@ export async function generateCommitMessage(
   if (!aiDecision.use) {
     const reason = aiDecision.reason ?? 'no-key';
     const hints: Record<NonNullable<CommitMessageResult['rulesReason']>, string> = {
+      'rules-default': '默认不调用大模型',
       'no-key': '未配置有效 DASHSCOPE_API_KEY',
       'binary-only': '变更均为 PDF/ZIP 等二进制文件',
       'binary-mixed': '含 PDF/ZIP 等二进制（设 MYGIT_FORCE_AI=1 可强制 AI）',
@@ -135,96 +148,131 @@ export async function generateCommitMessage(
   }
 }
 
-export function generateFallbackCommitMessage(status: GitChangeStatus): string {
-  const allFiles = [
-    ...status.modified,
-    ...status.added,
-    ...status.deleted,
-    ...status.untracked,
-  ]
-    .map((f) => f.trim())
-    .filter(Boolean);
+type ChangeKind = 'modified' | 'added' | 'deleted';
 
-  const type = inferCommitType(allFiles);
-  const scope = inferScope(allFiles);
-  const title = scope
-    ? `${type}(${scope}): ${summarizeChange(status)}`
-    : `${type}: ${summarizeChange(status)}`;
-
-  const details: string[] = [];
-  if (status.added.length > 0) {
-    details.push(`- 新增: ${formatFileList(status.added)}`);
+function collectFiles(status: GitChangeStatus): { kind: ChangeKind; path: string }[] {
+  const rows: { kind: ChangeKind; path: string }[] = [];
+  for (const path of status.modified) rows.push({ kind: 'modified', path });
+  for (const path of [...status.added, ...status.untracked]) {
+    rows.push({ kind: 'added', path });
   }
-  if (status.modified.length > 0) {
-    details.push(`- 修改: ${formatFileList(status.modified)}`);
-  }
-  if (status.deleted.length > 0) {
-    details.push(`- 删除: ${formatFileList(status.deleted)}`);
-  }
-  if (status.untracked.length > 0) {
-    details.push(`- 未跟踪: ${formatFileList(status.untracked)}`);
-  }
-
-  if (details.length === 0) {
-    return title;
-  }
-  return `${title}\n\n${details.join('\n')}`;
+  for (const path of status.deleted) rows.push({ kind: 'deleted', path });
+  return rows
+    .map((row) => ({ ...row, path: row.path.trim().replace(/\\/g, '/') }))
+    .filter((row) => row.path.length > 0);
 }
 
-function inferCommitType(files: string[]): string {
-  const joined = files.join(' ').toLowerCase();
-  if (/\.(md|rst)$|(^|\/)docs(-zh)?\//.test(joined)) return 'docs';
-  if (/test_|(^|\/)test\//.test(joined)) return 'test';
-  if (/fix|bug|hotfix/.test(joined)) return 'fix';
-  if (/\.(cpp|hpp|h|py)$/.test(joined)) return 'feat';
+function inDir(path: string, dir: string): boolean {
+  return path === dir || path.startsWith(`${dir}/`);
+}
+
+function areaOf(filePath: string): { label: string; scope: string | null; doc: boolean } {
+  const path = filePath.replace(/\/$/, '');
+  if (inDir(path, 'doctor/paper1')) {
+    return { label: '论文 I', scope: 'paper1', doc: true };
+  }
+  if (inDir(path, 'docs-zh/sop')) {
+    return { label: '安装手册', scope: 'docs', doc: true };
+  }
   if (
-    /package\.json|bun\.lock|\.gitignore|\.env|CMakeLists|package\.xml/.test(
-      joined,
-    )
+    inDir(path, 'docs-zh') ||
+    inDir(path, 'docs') ||
+    inDir(path, 'docs-md')
   ) {
-    return 'chore';
+    return { label: '项目文档', scope: 'docs', doc: true };
   }
-  if (/^scripts\//.test(joined)) return 'chore';
-  return 'chore';
+  if (inDir(path, 'scripts')) {
+    return { label: '脚本', scope: 'scripts', doc: false };
+  }
+  const pkg = path.match(/^(franka_[^/]+)\//);
+  if (pkg) {
+    return { label: pkg[1], scope: pkg[1], doc: false };
+  }
+  if (
+    path === 'Dockerfile' ||
+    path === '.dockerignore' ||
+    path.startsWith('docker-compose')
+  ) {
+    return { label: '容器构建', scope: null, doc: false };
+  }
+  if (
+    path === 'package.json' ||
+    path === 'bun.lock' ||
+    path === '.gitignore' ||
+    path.endsWith('/CMakeLists.txt') ||
+    path.endsWith('/package.xml')
+  ) {
+    return { label: '工程配置', scope: null, doc: false };
+  }
+  if (inDir(path, '.cursor') || inDir(path, '.agents') || inDir(path, '.agent')) {
+    return { label: '助手配置', scope: null, doc: false };
+  }
+  if (inDir(path, 'src')) {
+    return { label: '外部依赖', scope: null, doc: false };
+  }
+  if (/\.(md|rst)$/.test(path)) {
+    return { label: '文档', scope: 'docs', doc: true };
+  }
+  return { label: '仓库文件', scope: null, doc: false };
 }
 
-function inferScope(files: string[]): string | null {
-  const scopes = new Set<string>();
+function fitTitle(title: string): string {
+  const chars = [...title];
+  if (chars.length <= 50) return title;
+  return `${chars.slice(0, 49).join('')}…`;
+}
+
+function listPaths(paths: string[]): string {
+  const names = paths.map((path) => path.replace(/\/$/, ''));
+  if (names.length <= 6) return names.join('、');
+  return `${names.slice(0, 6).join('、')} 等 ${names.length} 个`;
+}
+
+export function generateFallbackCommitMessage(status: GitChangeStatus): string {
+  const files = collectFiles(status);
+  if (files.length === 0) return 'chore: 更新项目文件';
+
+  const groups = new Map<string, { scope: string | null; doc: boolean; paths: string[] }>();
   for (const file of files) {
-    const normalized = file.replace(/\\/g, '/');
-    const pkgMatch = normalized.match(/^(franka_[^/]+)\//);
-    if (pkgMatch) {
-      scopes.add(pkgMatch[1]);
-    } else if (normalized.startsWith('docs-zh/') || normalized.startsWith('docs/')) {
-      scopes.add('docs');
-    } else if (normalized.startsWith('scripts/')) {
-      scopes.add('scripts');
-    } else if (normalized.startsWith('.agent/')) {
-      scopes.add('agents');
-    }
+    const area = areaOf(file.path);
+    const group = groups.get(area.label) ?? {
+      scope: area.scope,
+      doc: area.doc,
+      paths: [],
+    };
+    group.paths.push(file.path);
+    groups.set(area.label, group);
   }
-  if (scopes.size === 1) return [...scopes][0];
-  if (scopes.size > 1) return 'franka_ros2';
-  return null;
-}
 
-function summarizeChange(status: GitChangeStatus): string {
-  const parts: string[] = [];
-  if (status.added.length > 0)
-    parts.push(`新增 ${status.added.length} 个文件`);
-  if (status.modified.length > 0)
-    parts.push(`修改 ${status.modified.length} 个文件`);
-  if (status.deleted.length > 0)
-    parts.push(`删除 ${status.deleted.length} 个文件`);
-  if (status.untracked.length > 0)
-    parts.push(`未跟踪 ${status.untracked.length} 个文件`);
-  return parts.join('，') || '更新项目文件';
-}
+  const labels = [...groups.keys()];
+  const onlyDocs = [...groups.values()].every((group) => group.doc);
+  const hasPackageSource = files.some((file) =>
+    /^(franka_[^/]+|src)\//.test(file.path) &&
+    /\.(cpp|hpp|h|cc|py)$/.test(file.path) &&
+    !/\/test\//.test(file.path),
+  );
+  const onlyTests = files.every((file) => /test_|\/test\//.test(file.path));
+  const type = onlyDocs ? 'docs' : onlyTests ? 'test' : hasPackageSource ? 'feat' : 'chore';
 
-function formatFileList(files: string[], max = 6): string {
-  const trimmed = files.map((f) => f.trim());
-  if (trimmed.length <= max) return trimmed.join(', ');
-  return `${trimmed.slice(0, max).join(', ')} 等 ${trimmed.length} 个`;
+  const sole = labels.length === 1 ? groups.get(labels[0]) : undefined;
+  const scope = sole?.scope ?? null;
+  const added = files.filter((file) => file.kind === 'added').length;
+  const modified = files.filter((file) => file.kind === 'modified').length;
+  const deleted = files.filter((file) => file.kind === 'deleted').length;
+  const verb =
+    deleted > 0 && added + modified === 0 ? '移除' : modified === 0 ? '补充' : '更新';
+  const subject =
+    labels.length === 1
+      ? `${verb}${labels[0].startsWith('franka_') ? '功能包' : labels[0]}`
+      : labels.length === 2
+        ? `${verb}${labels[0]}与${labels[1]}`
+        : `${verb}${labels[0]}、${labels[1]}等`;
+  const title = fitTitle(scope ? `${type}(${scope}): ${subject}` : `${type}: ${subject}`);
+
+  const details = [...groups.entries()].map(
+    ([label, group]) => `- ${label}: ${listPaths(group.paths)}`,
+  );
+  return `${title}\n\n${details.join('\n')}`;
 }
 
 function buildPrompt(status: GitChangeStatus, diff: string): string {

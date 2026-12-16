@@ -1,0 +1,16 @@
+# 避免 COPY 上下文与 Dockerfile 内 vcs import 产生重复包
+src/
+.git/
+doctor/
+build/
+install/
+log/
+.cache/
+.agent/
+.claude/
+.cursor/
+node_modules/
+*.log
+get-pip.py
+api_output.log
+clone.log

@@ -1,0 +1,22 @@
+---
+description: 推进 franka_ros2 工作前先识别并执行 docs/todo 任务台账
+alwaysApply: true
+---
+
+# 任务台账
+
+唯一任务台账是 `docs/todo/`。说明文档按 `docs-md/categories.json` 落位；中文操作规程在 `docs-zh/sop/`。不要把任务状态写进说明文档，也不要另建 `docs-md/todo/`。
+
+这些都不是本台账，也不要拿来当执行队列：mypapers 根仓的 `docs/todo/`、其它子仓台账、`docs-zh/` 里的说明正文。本文件只约束 franka_ros2 仓库。
+
+## 推进工作前
+
+先读 `.agents/skills/task-ledger/SKILL.md`，再读 `docs/todo/CURRENT.md`。已关闭事项才读 `docs/todo/HISTORY.md`。
+
+## 必须
+
+- 新需求先登记，再做。编号只增不复用。
+- 按现行索引的执行队列推进，不同时开第二条主线。
+- 同一轮更新任务、大项和索引。关闭则把任务移入 `docs/todo/archive/tasks/`。
+- 已完成必须有证据。待验证不能归档。
+- 改完台账运行 `python3 .agents/skills/task-ledger/scripts/check_ledger.py --root .`。

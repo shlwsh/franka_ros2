@@ -45,7 +45,7 @@ bun run mygit:check         # 环境检查
 3. **检测变更**：执行 `git status --porcelain`，解析新增/修改/删除的文件列表
 4. **排除路径**：自动跳过 `.gitnexus/`、`.env`、`.env.local` 等
 5. **版本文件检测**：若变更包含 `agent/go.mod`、`center/go.mod`、`proto/go.mod`、`deploy/docker/docker-compose*.yml`，提示用户确认后继续
-6. **AI 生成提交信息**：
+6. **生成提交信息**：默认按变更路径写中文说明，不调用大模型。设置 `MYGIT_USE_AI=1` 才请求模型：
    - 调用 OpenAI 兼容 API（`POST {baseUrl}/chat/completions`）
    - System Prompt 包含 p3-microservice 项目上下文（Agent/Center、gRPC、实验、论文）
    - 参数：`max_tokens=500`，`temperature=0.7`
@@ -68,7 +68,9 @@ bun run mygit:check         # 环境检查
 | API 地址 | `DASHSCOPE_BASE_URL` | OpenAI 兼容接口地址 |
 | 模型名称 | `DASHSCOPE_MODEL` | 推荐 `deepseek-v3` |
 | HTTP 代理 | `MYGIT_HTTP_PROXY` | WSL 下推荐 `http://127.0.0.1:7897` |
-| 跳过 AI | `MYGIT_NO_AI=1` | 始终用规则生成（最快） |
+| 默认 | 不设置 | 按路径规则生成说明，不调用大模型 |
+| 调用大模型 | `MYGIT_USE_AI=1` | 用模型写摘要；失败时仍回退到规则 |
+| 跳过 AI | `MYGIT_NO_AI=1` | 即使设置了 `MYGIT_USE_AI` 也用规则 |
 | 强制 AI | `MYGIT_FORCE_AI=1` | 含 PDF 时仍调用 AI |
 
 ### 5. 提交信息生成规则

@@ -7,18 +7,56 @@ import { logger } from './shim';
 import {
   isGitRepository,
   getGitStatus,
+  getGitDiff,
   getStagedGitDiff,
   gitAdd,
   gitCommit,
   gitPush,
   getRemoteInfo,
   hasUnpushedCommits,
+  isBinaryArtifact,
 } from './git-utils';
-import { generateCommitMessage } from './commit-message-generator';
+import {
+  generateCommitMessage,
+  usesAiCommitMessage,
+} from './commit-message-generator';
+
+function printCommitMessage(
+  message: string,
+  source: string,
+  rulesReason?: string,
+): void {
+  const sourceLabel =
+    source === 'ai'
+      ? 'AI 生成'
+      : ({
+          'rules-default': '规则生成',
+          'no-key': '规则生成（未配置 API Key）',
+          'binary-only': '规则生成（仅二进制文件，已跳过 AI）',
+          'binary-mixed': '规则生成（含二进制文件，已跳过 AI）',
+          'fast-mode': '规则生成（快速模式）',
+          'ai-unreachable': '规则生成（AI 连接不可用）',
+          'ai-timeout': '规则生成（AI 超时）',
+          'ai-error': '规则生成（AI 不可用）',
+        }[rulesReason ?? 'no-key'] ?? '规则生成');
+  console.log(`📋 生成的提交信息 (${sourceLabel}):`);
+  console.log('─'.repeat(50));
+  console.log(message);
+  console.log('─'.repeat(50));
+  console.log();
+}
+
+function printChangeList(label: string, files: string[]): void {
+  if (files.length === 0) return;
+  const shown = files.slice(0, 20).join(', ');
+  const more = files.length > 20 ? ` …共 ${files.length} 个` : '';
+  console.log(`  ${label}: ${shown}${more}`);
+}
 
 async function main() {
+  const dryRun = process.argv.includes('--dry-run');
   logger.info('='.repeat(60));
-  logger.info('Git 自动提交工具启动');
+  logger.info('Git 自动提交工具启动' + (dryRun ? ' [dry-run]' : ''));
   logger.info('='.repeat(60));
 
   try {
@@ -77,52 +115,65 @@ async function main() {
     });
 
     console.log('\n📝 检测到以下变更:');
-    if (status.modified.length > 0) {
-      console.log(`  修改: ${status.modified.join(', ')}`);
-    }
-    if (status.added.length > 0) {
-      console.log(`  新增: ${status.added.join(', ')}`);
-    }
-    if (status.deleted.length > 0) {
-      console.log(`  删除: ${status.deleted.join(', ')}`);
-    }
-    if (status.untracked.length > 0) {
-      console.log(`  未跟踪: ${status.untracked.join(', ')}`);
-    }
+    printChangeList('修改', status.modified);
+    printChangeList('新增', status.added);
+    printChangeList('删除', status.deleted);
+    printChangeList('未跟踪', status.untracked);
     if (status.excluded.length > 0) {
-      console.log(`  已跳过 (构建/日志目录): ${status.excluded.join(', ')}`);
+      console.log(
+        `  已跳过 ${status.excluded.length} 个虚拟环境、缓存或构建路径`,
+      );
     }
     console.log();
+
+    const useAi = usesAiCommitMessage();
+
+    if (dryRun) {
+      let diff = '';
+      if (useAi) {
+        const previewFiles = [
+          ...status.modified,
+          ...status.added,
+          ...status.deleted,
+          ...status.untracked,
+        ]
+          .filter((file) => !isBinaryArtifact(file))
+          .slice(0, 30);
+        diff = previewFiles.join('\n');
+        if (previewFiles.length > 0) {
+          try {
+            diff = await getGitDiff(previewFiles);
+          } catch {
+            // 预览 diff 失败时仍用文件列表生成说明
+          }
+        }
+      }
+      console.log('🔍 dry-run：只生成提交信息，不暂存、不提交、不推送\n');
+      const { message, source, rulesReason } = await generateCommitMessage(
+        status,
+        diff,
+      );
+      printCommitMessage(message, source, rulesReason);
+      return;
+    }
 
     logger.info('添加文件到暂存区...');
     await gitAdd();
     logger.debug('文件已添加到暂存区');
 
-    logger.info('获取变更差异...');
-    const diff = await getStagedGitDiff();
-    logger.debug('差异获取完成', { diffLength: diff.length });
-
-    console.log('🤖 正在生成提交信息...\n');
+    let diff = '';
+    if (useAi) {
+      logger.info('获取变更差异...');
+      diff = await getStagedGitDiff();
+      logger.debug('差异获取完成', { diffLength: diff.length });
+      console.log('🤖 正在调用大模型生成提交信息...\n');
+    } else {
+      console.log('📝 正在根据文件变更生成提交说明...\n');
+    }
     const { message: commitMessage, source, rulesReason } =
       await generateCommitMessage(status, diff);
 
-    const sourceLabel =
-      source === 'ai'
-        ? 'AI 生成'
-        : ({
-            'no-key': '规则生成（未配置 API Key）',
-            'binary-only': '规则生成（仅二进制文件，已跳过 AI）',
-            'binary-mixed': '规则生成（含二进制文件，已跳过 AI）',
-            'fast-mode': '规则生成（快速模式）',
-            'ai-unreachable': '规则生成（AI 连接不可用）',
-            'ai-timeout': '规则生成（AI 超时）',
-            'ai-error': '规则生成（AI 不可用）',
-          }[rulesReason ?? 'no-key'] ?? '规则生成');
-    console.log(`📋 生成的提交信息 (${sourceLabel}):`);
-    console.log('─'.repeat(50));
-    console.log(commitMessage);
-    console.log('─'.repeat(50));
-    console.log();
+    printCommitMessage(commitMessage, source, rulesReason);
 
     logger.info('提交代码...');
     await gitCommit(commitMessage);

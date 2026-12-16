@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "updated": "2026-12-16",
+  "description": "可复用技巧索引。开工前 search；索引不得指向 docs-md/archive/。",
+  "entries": [
+    {
+      "id": "docs-management",
+      "title": "文档管理（索引 / 创建 / 更新 / 归档 / 初始化）",
+      "category": "dev",
+      "triggers": ["文档", "归档", "手册", "knowhow", "初始化文档"],
+      "summary": "先 search 再读手册；同类型更新升版本并归档。规范正文在 docs-md/dev/。",
+      "doc": "docs-md/dev/通用项目文档管理规范_v1.1_20261215-101129.md",
+      "scripts": ["scripts/knowhow/knowhow.py"],
+      "usage": "python3 scripts/knowhow/knowhow.py search <关键词> --json",
+      "updated": "2026-12-16",
+      "verified_on": []
+    },
+    {
+      "id": "dev-env-install",
+      "title": "开发环境安装与部署",
+      "category": "sop",
+      "triggers": ["开发环境", "安装", "部署", "Docker", "Humble", "论文I", "colcon"],
+      "summary": "Ubuntu 24.04 / aarch64 用 Docker Humble 编译，论文算法与 API 分两套虚拟环境。",
+      "doc": "docs-zh/sop/开发环境安装部署手册_v1.0_20261216-093331.md",
+      "updated": "2026-12-16",
+      "verified_on": ["2026-12-16"]
+    },
+    {
+      "id": "task-ledger",
+      "title": "任务台账",
+      "category": "dev",
+      "triggers": ["任务", "台账", "CURRENT", "执行队列"],
+      "summary": "本仓任务只记在 docs/todo。推进前读 CURRENT.md，改完跑 check_ledger.py。",
+      "doc": "docs/todo/CURRENT.md",
+      "scripts": [".agents/skills/task-ledger/scripts/check_ledger.py"],
+      "usage": "python3 .agents/skills/task-ledger/scripts/check_ledger.py --root .",
+      "updated": "2026-12-16",
+      "verified_on": []
+    }
+  ]
+}

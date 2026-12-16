@@ -41,3 +41,37 @@ bash scripts/check_paper1_env.sh
 2. `scripts/testall.sh`（MoveIt fake HW + API）  
 3. `cd "$PAPER1_ROOT" && python -m langgraph_router.run ...`（阶段 3 起）  
 4. 或 `scripts/paper1_closed_loop.sh`（阶段 3 起）
+
+## 本机落地（Ubuntu 24.04 / aarch64，2026-12-16）
+
+主机没有 ROS Jazzy。算法与 API 分成两套 Python 环境。完整安装步骤见 [开发环境安装部署手册](../../sop/开发环境安装部署手册_v1.0_20261216-093331.md)。
+
+| 环境 | 路径 | Python | 用途 |
+|------|------|--------|------|
+| 课题算法 | `franka_api_server/.venv` | 3.12（宿主机） | `edge_iqa`、实验脚本、`pytest` |
+| 边侧 API | `franka_api_server/.venv-humble` | 3.10（容器，`--system-site-packages`） | `rclpy` + FastAPI + Edge-IQA 子进程 |
+
+两套环境都安装 `doctor/paper1/requirements-paper1.txt`，以及 `fastapi`、`uvicorn`、`pydantic`、`python-multipart`。目录已写入 `.gitignore`。
+
+算法侧：
+
+```bash
+cd doctor/paper1
+../../franka_api_server/.venv/bin/python -m pytest edge_iqa/tests -q
+../../franka_api_server/.venv/bin/python -m edge_iqa.cli --image experiments/synthetic/clear/clear_0000.png --json
+```
+
+API 侧（容器网络为 host，需先 `docker compose up -d`）：
+
+```bash
+docker exec -u user franka_ros2_humble bash -lc '
+source /opt/ros/humble/setup.bash
+source /ros2_ws/install/setup.bash
+export PAPER1_MODE=1
+export PAPER1_ROOT=/ros2_ws/src/doctor/paper1
+cd /ros2_ws/src
+exec franka_api_server/.venv-humble/bin/python -m uvicorn franka_api_server.app:app --host 127.0.0.1 --port 8000
+'
+```
+
+`PAPER1_MODE=1` 时 `/api/v1/controller/*` 返回 404。`scripts/check_paper1_env.sh` 仍检查 `/opt/ros/jazzy` 与宿主机 `install/setup.bash`，在本机上这两项不会通过；课题冒烟以上面两条命令为准。

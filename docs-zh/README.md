@@ -29,6 +29,10 @@ wsl中可以
 
 ## 安装与配置
 
+> **本机现行安装步骤：** [sop/开发环境安装部署手册_v1.0_20261216-093331.md](./sop/开发环境安装部署手册_v1.0_20261216-093331.md)。  
+> 说明检索见仓库根目录 [项目说明手册.md](../项目说明手册.md)，任务台账见 [docs/todo/CURRENT.md](../docs/todo/CURRENT.md)。  
+> [docker-humble-setup.md](./docker-humble-setup.md) 只保留为短篇备忘；Jazzy 适配见 [install-guide-jazzy.md](./install-guide-jazzy.md)。
+
 ## Franka ROS 2 依赖项设置
 
 此代码库包含一个 `.repos` 文件，可帮助您一次性克隆 Franka ROS 2 所需的各项依赖。
@@ -287,3 +291,5 @@ franka_ros2 的所有包均采用 Apache 2.0 许可证。
 | [paper1/README.md](../paper1/README.md) | 论文 I 目录导航 |
 | [AGENTS.md](../AGENTS.md) | 开发指南（中文，测试、提交约定） |
 | [install-guide-jazzy.md](./install-guide-jazzy.md) | ROS 2 Jazzy 安装指南 |
+| [sop/开发环境安装部署手册_v1.0_20261216-093331.md](./sop/开发环境安装部署手册_v1.0_20261216-093331.md) | **现行**开发环境安装部署手册 |
+| [docker-humble-setup.md](./docker-humble-setup.md) | Docker Humble 短篇备忘（已被上一行手册取代） |

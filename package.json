@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "mygit": "bash scripts/mygit-bun.sh",
+    "mygit:check": "bash scripts/mygit-bun.sh scripts/check-llm-connectivity.ts",
     "mygit:check-ai": "bash scripts/mygit-bun.sh scripts/check-llm-connectivity.ts"
   },
   "devDependencies": {

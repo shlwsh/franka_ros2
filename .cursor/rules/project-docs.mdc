@@ -1,0 +1,10 @@
+---
+description: 写说明文档前先检索 knowhow，再按通用文档管理规范创建、更新或归档
+alwaysApply: true
+---
+
+# 文档管理
+
+编写、修订或归档长期说明时，先读取并执行 `.cursor/skills/revise-project-docs/SKILL.md`。
+
+开工前在仓库根目录执行 `python3 scripts/knowhow/knowhow.py search <关键词> --json`。命中则读现行文档并复用脚本。同类型文档升版本后归档旧稿，同一轮更新 `项目说明手册.md` 与 `scripts/knowhow/index.json`。手册只原地更新。凭证不写入文档和索引。临时文件放 `temp/`。

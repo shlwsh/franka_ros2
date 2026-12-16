@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "note": "AI 与人工选择新文档目录时只读本文件。新增分类要同时建目录并更新项目说明手册。",
+  "categories": [
+    {
+      "id": "guide",
+      "dir": "docs-md/guide",
+      "title": "使用说明与上手"
+    },
+    {
+      "id": "ops",
+      "dir": "docs-md/ops",
+      "title": "部署、配置与运维"
+    },
+    {
+      "id": "incident",
+      "dir": "docs-md/incident",
+      "title": "故障记录与排障"
+    },
+    {
+      "id": "dev",
+      "dir": "docs-md/dev",
+      "title": "开发环境与工程规范"
+    },
+    {
+      "id": "reports",
+      "dir": "docs-md/reports",
+      "title": "汇报、讨论稿与演示"
+    },
+    {
+      "id": "sop",
+      "dir": "docs-zh/sop",
+      "title": "标准操作规程"
+    }
+  ],
+  "archive_dir": "docs-md/archive",
+  "handbook": "项目说明手册.md",
+  "knowhow_index": "scripts/knowhow/index.json",
+  "temp_dir": "temp"
+}

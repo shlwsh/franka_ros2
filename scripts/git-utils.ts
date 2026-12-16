@@ -2,6 +2,7 @@
  * Git 工具函数模块
  */
 
+import { existsSync } from 'fs';
 import { access } from 'fs/promises';
 import { exec, execFile } from 'child_process';
 import * as path from 'path';
@@ -22,6 +23,16 @@ export const AUTO_COMMIT_EXCLUDE_PREFIXES = [
   'log/',
   'build/',
   'install/',
+] as const;
+
+/** 路径中出现这些目录名时整棵跳过（虚拟环境、依赖和缓存） */
+export const AUTO_COMMIT_EXCLUDE_DIR_NAMES = [
+  '.venv',
+  '.venv-humble',
+  'node_modules',
+  '__pycache__',
+  '.gitnexus',
+  '.cache',
 ] as const;
 
 /** 不对其做完整 diff（避免 PDF/ZIP 等拖慢 mygit） */
@@ -69,9 +80,16 @@ export function isEnvRelatedFile(filePath: string): boolean {
   return /(^|\/)\.env(\.[^/]+)?$/.test(normalized);
 }
 
+function hasExcludedDir(normalized: string): boolean {
+  return normalized.split('/').some((part) =>
+    (AUTO_COMMIT_EXCLUDE_DIR_NAMES as readonly string[]).includes(part),
+  );
+}
+
 export function isExcludedFromAutoCommit(filePath: string): boolean {
-  if (isEnvRelatedFile(filePath)) return false;
   const normalized = filePath.replace(/\\/g, '/');
+  if (hasExcludedDir(normalized)) return true;
+  if (isEnvRelatedFile(filePath)) return false;
   if (AUTO_COMMIT_NEVER_FILES.some((f) => normalized === f || normalized.endsWith(`/${f}`))) {
     return true;
   }
@@ -192,19 +210,71 @@ async function execGit(
       if (stderr && !stderr.includes('warning')) {
         console.warn('Git 警告:', stderr);
       }
-      return stdout.trim();
+      return stdout.replace(/\s+$/, '');
     }
 
-    const { stdout, stderr } = await execAsync(command, { cwd: repoRoot });
+    const { stdout, stderr } = await execAsync(command, {
+      cwd: repoRoot,
+      maxBuffer: 32 * 1024 * 1024,
+    });
     if (stderr && !stderr.includes('warning')) {
       console.warn('Git 警告:', stderr);
     }
-    return stdout.trim();
+    // 不能 trimStart：porcelain 第一列的空格表示未暂存，整段 trim 会吃掉它。
+    return stdout.replace(/\s+$/, '');
   } catch (error) {
     throw new Error(
       `Git 命令执行失败: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
+}
+
+type PorcelainEntry = { status: string; file: string };
+
+/** 解析 `git status --porcelain -z`，路径不做引号转义。重命名会多一段旧路径。 */
+function parsePorcelainZ(raw: Buffer): PorcelainEntry[] {
+  const entries: PorcelainEntry[] = [];
+  let offset = 0;
+  while (offset < raw.length) {
+    const end = raw.indexOf(0, offset);
+    const record = end < 0 ? raw.subarray(offset) : raw.subarray(offset, end);
+    offset = end < 0 ? raw.length : end + 1;
+    if (record.length < 4) continue;
+
+    const status = record.subarray(0, 2).toString('ascii');
+    const file = record.subarray(3).toString('utf8');
+    if (status[0] === 'R' || status[0] === 'C') {
+      const oldEnd = raw.indexOf(0, offset);
+      offset = oldEnd < 0 ? raw.length : oldEnd + 1;
+    }
+    if (file) entries.push({ status, file });
+  }
+  return entries;
+}
+
+async function readPorcelain(): Promise<PorcelainEntry[]> {
+  const repoRoot = getRepoRoot();
+  const { stdout } = await execFileAsync('git', ['status', '--porcelain=v1', '-z'], {
+    cwd: repoRoot,
+    encoding: 'buffer',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const raw = Buffer.isBuffer(stdout) ? stdout : Buffer.from(stdout);
+  return parsePorcelainZ(raw);
+}
+
+/** 引号、八进制转义或磁盘上不存在的路径不能交给 git add。删除仍保留。 */
+export function isInvalidAutoCommitPath(
+  filePath: string,
+  options?: { deleted?: boolean },
+): boolean {
+  const normalized = filePath.replace(/\\/g, '/').trim();
+  if (!normalized || normalized === '.' || normalized === './') return true;
+  if (normalized.includes('\0') || normalized.includes('"')) return true;
+  if (/\\[0-7]{3}/.test(normalized)) return true;
+  if (isExcludedFromAutoCommit(normalized)) return true;
+  if (options?.deleted) return false;
+  return !existsSync(path.join(getRepoRoot(), normalized));
 }
 
 export async function getGitStatus(): Promise<{
@@ -215,7 +285,7 @@ export async function getGitStatus(): Promise<{
   excluded: string[];
   hasChanges: boolean;
 }> {
-  const output = await execGit('git status --porcelain');
+  const entries = await readPorcelain();
 
   const modified: string[] = [];
   const added: string[] = [];
@@ -223,18 +293,10 @@ export async function getGitStatus(): Promise<{
   const untracked: string[] = [];
   const excluded: string[] = [];
 
-  if (!output) {
-    return { modified, added, deleted, untracked, excluded, hasChanges: false };
-  }
-
-  const lines = output.split('\n');
-  for (const line of lines) {
-    if (!line) continue;
-
-    const status = line.substring(0, 2);
-    const file = line.slice(3).trim();
-
-    if (isExcludedFromAutoCommit(file)) {
+  for (const entry of entries) {
+    const { status, file } = entry;
+    const deletedEntry = status.includes('D');
+    if (isExcludedFromAutoCommit(file) || isInvalidAutoCommitPath(file, { deleted: deletedEntry })) {
       excluded.push(file);
       continue;
     }
@@ -365,12 +427,12 @@ export async function getStagedGitDiff(): Promise<string> {
 }
 
 async function stageEnvRelatedFiles(): Promise<void> {
-  const output = await execGit('git status --porcelain');
+  const entries = await readPorcelain();
   const envFiles: string[] = [];
 
-  for (const line of output.split('\n')) {
-    if (!line) continue;
-    const file = line.slice(3).trim();
+  for (const entry of entries) {
+    const file = entry.file;
+    if (isInvalidAutoCommitPath(file, { deleted: entry.status.includes('D') })) continue;
     if (isEnvRelatedFile(file)) envFiles.push(file);
   }
 
@@ -381,31 +443,44 @@ async function stageEnvRelatedFiles(): Promise<void> {
 }
 
 export async function gitAdd(files: string[] = ['.']): Promise<void> {
+  const status = await getGitStatus();
+  const deleted = new Set(status.deleted);
+  let toAdd: string[];
   if (files.length === 1 && files[0] === '.') {
-    await execGit('git add -A');
-    for (const prefix of AUTO_COMMIT_EXCLUDE_PREFIXES) {
-      try {
-        await execGit(`git reset HEAD -- ${prefix}`);
-      } catch {
-        // 该前缀下无已暂存文件时可忽略
-      }
-    }
-    for (const file of AUTO_COMMIT_NEVER_FILES) {
-      try {
-        await execGit(`git reset HEAD -- ${JSON.stringify(file)}`);
-      } catch {
-        // 未暂存时可忽略
-      }
-    }
-    await stageEnvRelatedFiles();
-    return;
+    toAdd = [
+      ...status.modified,
+      ...status.added,
+      ...status.deleted,
+      ...status.untracked,
+    ];
+  } else {
+    toAdd = files;
   }
 
-  const toAdd = files.filter((f) => !isExcludedFromAutoCommit(f));
-  if (toAdd.length === 0) return;
+  const repoRoot = getRepoRoot();
+  const skipped: string[] = [];
+  const valid = toAdd.filter((file) => {
+    const invalid = isInvalidAutoCommitPath(file, { deleted: deleted.has(file) });
+    if (invalid) skipped.push(file);
+    return !invalid;
+  });
+  if (skipped.length > 0) {
+    console.log(`  已跳过 ${skipped.length} 个无效路径`);
+  }
+  if (valid.length === 0) return;
 
-  const fileList = toAdd.map((f) => JSON.stringify(f)).join(' ');
-  await execGit(`git add ${fileList}`);
+  for (const file of valid) {
+    try {
+      await execFileAsync('git', ['add', '--', file], {
+        cwd: repoRoot,
+        maxBuffer: 32 * 1024 * 1024,
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message.split('\n')[0] : String(error);
+      console.warn(`  跳过无效路径: ${file} (${detail})`);
+    }
+  }
+  await stageEnvRelatedFiles();
 }
 
 export async function gitCommit(message: string): Promise<void> {
@@ -416,6 +491,17 @@ export async function gitCommit(message: string): Promise<void> {
 
   if (paragraphs.length === 0) {
     throw new Error('提交信息为空');
+  }
+
+  try {
+    const name = (await execGit('git config --get user.name')).trim();
+    const email = (await execGit('git config --get user.email')).trim();
+    const trailer = `Signed-off-by: ${name} <${email}>`;
+    if (name && email && !message.includes('Signed-off-by:')) {
+      paragraphs.push(trailer);
+    }
+  } catch {
+    // 未配置 user.name / user.email 时仍提交，由远端或钩子决定是否接受
   }
 
   const args = paragraphs.map((p) => `-m ${JSON.stringify(p)}`).join(' ');

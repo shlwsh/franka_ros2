@@ -46,9 +46,11 @@ while IFS='=' read -r key value; do
     fi
 done < "$ENV_FILE"
 
-if [ -z "$DASHSCOPE_API_KEY" ] || [ -z "$DASHSCOPE_BASE_URL" ] || [ -z "$DASHSCOPE_MODEL" ]; then
-    echo "❌ 错误: 配置文件 $ENV_FILE 中缺少必填项 (DASHSCOPE_API_KEY, DASHSCOPE_BASE_URL, DASHSCOPE_MODEL)"
-    exit 1
+if [ "${MYGIT_USE_AI:-}" = "1" ] || [ "${MYGIT_FORCE_AI:-}" = "1" ]; then
+    if [ -z "$DASHSCOPE_API_KEY" ] || [ -z "$DASHSCOPE_BASE_URL" ] || [ -z "$DASHSCOPE_MODEL" ]; then
+        echo "❌ 错误: 已打开大模型摘要，但 $ENV_FILE 缺少 DASHSCOPE_API_KEY / DASHSCOPE_BASE_URL / DASHSCOPE_MODEL"
+        exit 1
+    fi
 fi
 
 # 移除 URL 末尾可能的斜杠
