@@ -48,7 +48,7 @@ globs: doctor/paper1/latex/**
   - 图表文件复用同一套 PDF/SVG 资源（例如 `fig5_rtt_cdf.pdf`），在中英文稿中只更改标题与说明文字，不复制图像文件。
 
 - **与 docs-zh 的关系**：
-  - 论文说明、复现文档默认仍放在 `docs-zh/paper1/V19/` 下；
+  - 论文说明、复现文档默认仍放在 `doctor/paper1/docs-zh/V19/` 下；
   - `main-zh.pdf` 是博士论文/投稿的正式中文版，可在 docs-zh 文档中仅通过路径引用，不嵌入全文。
 
 ## 建议工作流

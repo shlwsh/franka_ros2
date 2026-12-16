@@ -21,7 +21,7 @@
       "category": "sop",
       "triggers": ["开发环境", "安装", "部署", "Docker", "Humble", "论文I", "colcon"],
       "summary": "Ubuntu 24.04 / aarch64 用 Docker Humble 编译，论文算法与 API 分两套虚拟环境。",
-      "doc": "docs-zh/sop/开发环境安装部署手册_v1.0_20261216-093331.md",
+      "doc": "docs-zh/sop/开发环境安装部署手册_v1.1_20261216-101204.md",
       "updated": "2026-12-16",
       "verified_on": ["2026-12-16"]
     },

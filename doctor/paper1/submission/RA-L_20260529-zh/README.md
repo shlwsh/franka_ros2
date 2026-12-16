@@ -37,7 +37,7 @@ ls doctor/paper1/submission/RA-L_20260529-zh/
 
 | 内容 | 路径 |
 |------|------|
-| 脱敏 JSONL 样例 | `docs-zh/paper1/V19/samples/run_001.sample.jsonl` |
+| 脱敏 JSONL 样例 | `../../docs-zh/V19/samples/run_001.sample.jsonl` |
 | 在线 Walkthrough | `../../supplementary/online_walkthrough.md` |
 | 复现说明 | `../../REPRODUCE.md` |
 

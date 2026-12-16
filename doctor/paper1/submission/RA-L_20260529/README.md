@@ -35,7 +35,7 @@ cp doctor/paper1/latex/references.bib doctor/paper1/submission/RA-L_20260529/
 | 内容 | 路径 |
 |------|------|
 | **在线补充材料（RA-L 合规）** | `../../supplementary/SUPPLEMENTARY.md` |
-| 脱敏 JSONL 样例 | `docs-zh/paper1/V19/samples/run_001.sample.jsonl` |
+| 脱敏 JSONL 样例 | `../../docs-zh/V19/samples/run_001.sample.jsonl` |
 | 在线 Walkthrough | `../../supplementary/online_walkthrough.md` |
 | 复现说明 | `../../REPRODUCE.md` |
 | 完整 20 页技术稿 | `../../latex/main.pdf`（archive，不上传） |

@@ -72,13 +72,16 @@
 | `PAPER1_ROOT` | `<franka_ros2>/doctor/paper1` |
 | `FRANKA_ROS2_ROOT` | 本仓库根目录 |
 
-`franka_api_server` 会自行解析仓库内的 `doctor/paper1`。宿主机算法解释器是 `franka_api_server/.venv`（Python 3.12）。带 `rclpy` 的 API 在容器内的 `franka_api_server/.venv-humble`。安装步骤见 [`docs-zh/sop/开发环境安装部署手册_v1.0_20261216-093331.md`](../../docs-zh/sop/开发环境安装部署手册_v1.0_20261216-093331.md)。
+`franka_api_server` 会自行解析仓库内的 `doctor/paper1`。宿主机算法解释器是 `franka_api_server/.venv`（Python 3.12）。带 `rclpy` 的 API 在容器内的 `franka_api_server/.venv-humble`。安装步骤见 [`docs-zh/sop/开发环境安装部署手册_v1.1_20261216-101204.md`](../../docs-zh/sop/开发环境安装部署手册_v1.1_20261216-101204.md)。
 
 ## 目录
 
 | 路径 | 说明 |
 |------|------|
 | `docs/` | 实验数字的人类可读汇总 |
+| `docs-zh/` | 大纲、规划、环境变量、科研支撑说明 |
+| `scripts/` | 复现、汇总与文稿脚本 |
+| `.cursor/skills/` | 双语稿、审稿、学习手册技能 |
 | `edge_iqa/` | 边侧打分（清晰度与曝光；B3 为 MobileNet 对照） |
 | `langgraph_router/` | 上传 / 重拍 / 失败保护 |
 | `sim/` | 仿真延迟模型 |
@@ -95,6 +98,8 @@
 
 算法留在本目录，不放进 ROS 控制循环。机器人动作走 `franka_api_server` 的 vision、skills、motion 接口。`PAPER1_MODE=1` 时关闭刚度与碰撞一类接口。具名动作是 `go_to_tongue_pose` 和 `go_to_face_pose`。
 
+本目录准备单独成项目。仓库根的 `scripts/paper1_*.sh` 与 `scripts/check_paper1_env.sh` 只转发到这里的 `scripts/`。需要机械臂工作区的脚本读取 `FRANKA_ROS2_ROOT`；未设置时，默认取本目录的上两级。
+
 ## 常用命令
 
 算法检查（在本目录，使用仓库虚拟环境）：
@@ -105,7 +110,7 @@
   --image experiments/synthetic/clear/clear_0000.png --json
 ```
 
-全量实验与文稿（在仓库根目录；会重跑主矩阵，不是日常冒烟）：
+全量实验与文稿（在本目录；会重跑主矩阵，不是日常冒烟）：
 
 ```bash
 bash scripts/paper1_run_tcm_full.sh
@@ -113,7 +118,7 @@ python3 experiments/reports/build_paper1_artifacts.py
 bash scripts/paper1_build_draft.sh
 ```
 
-复现步骤见 [`REPRODUCE.md`](REPRODUCE.md)。Franka 辅轨见 [`docs-zh/paper1/V19/REPRODUCE_franka.md`](../../docs-zh/paper1/V19/REPRODUCE_franka.md)。
+复现步骤见 [`REPRODUCE.md`](REPRODUCE.md)。Franka 辅轨见 [`docs-zh/V19/REPRODUCE_franka.md`](docs-zh/V19/REPRODUCE_franka.md)。
 
 ## 关联文档
 

@@ -29,7 +29,7 @@ wsl中可以
 
 ## 安装与配置
 
-> **本机现行安装步骤：** [sop/开发环境安装部署手册_v1.0_20261216-093331.md](./sop/开发环境安装部署手册_v1.0_20261216-093331.md)。  
+> **本机现行安装步骤：** [sop/开发环境安装部署手册_v1.1_20261216-101204.md](./sop/开发环境安装部署手册_v1.1_20261216-101204.md)。  
 > 说明检索见仓库根目录 [项目说明手册.md](../项目说明手册.md)，任务台账见 [docs/todo/CURRENT.md](../docs/todo/CURRENT.md)。  
 > [docker-humble-setup.md](./docker-humble-setup.md) 只保留为短篇备忘；Jazzy 适配见 [install-guide-jazzy.md](./install-guide-jazzy.md)。
 
@@ -284,12 +284,13 @@ franka_ros2 的所有包均采用 Apache 2.0 许可证。
 
 | 文档 | 说明 |
 |------|------|
-| [franka_ros2 论文 I 科研支撑说明](./franka_ros2_论文I科研支撑说明.md) | **核心**：本仓对论文 I 的架构映射、API 详解、指标支撑关系 |
-| [paper1/V19/论文 1_V19.md](../paper1/V19/论文1_V19.md) | 论文 I 完整大纲（V19） |
-| [paper1/V19/franka_ros2 优化改进计划](../paper1/V19/franka_ros2_优化改进计划.md) | F0–F4 研发任务清单 |
-| [paper1/V19/ENV.md](../paper1/V19/ENV.md) | 双仓环境变量完整配置 |
-| [paper1/README.md](../paper1/README.md) | 论文 I 目录导航 |
+| [franka_ros2 论文 I 科研支撑说明](../doctor/paper1/docs-zh/franka_ros2_论文I科研支撑说明.md) | **核心**：本仓对论文 I 的架构映射、API 详解、指标支撑关系 |
+| [paper1/V19/论文 1_V19.md](../doctor/paper1/docs-zh/V19/论文1_V19.md) | 论文 I 完整大纲（V19） |
+| [paper1/V19/franka_ros2 优化改进计划](../doctor/paper1/docs-zh/V19/franka_ros2_优化改进计划.md) | F0–F4 研发任务清单 |
+| [paper1/V19/ENV.md](../doctor/paper1/docs-zh/V19/ENV.md) | 环境变量 |
+| [paper1/README.md](../doctor/paper1/docs-zh/README.md) | 论文 I 中文文档导航 |
+| [doctor/paper1/README.md](../doctor/paper1/README.md) | 算法、实验与复现入口 |
 | [AGENTS.md](../AGENTS.md) | 开发指南（中文，测试、提交约定） |
 | [install-guide-jazzy.md](./install-guide-jazzy.md) | ROS 2 Jazzy 安装指南 |
-| [sop/开发环境安装部署手册_v1.0_20261216-093331.md](./sop/开发环境安装部署手册_v1.0_20261216-093331.md) | **现行**开发环境安装部署手册 |
+| [sop/开发环境安装部署手册_v1.1_20261216-101204.md](./sop/开发环境安装部署手册_v1.1_20261216-101204.md) | **现行**开发环境安装部署手册 |
 | [docker-humble-setup.md](./docker-humble-setup.md) | Docker Humble 短篇备忘（已被上一行手册取代） |

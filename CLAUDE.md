@@ -39,7 +39,7 @@ franka_ros2/
 │   └── franka_description/     # URDF/xacro robot description
 ├── docs/ docs-zh/              # English/Chinese documentation
 ├── scripts/                    # helper scripts (testall.sh, start.sh, startapi.sh, etc.)
-├── doctor/paper1/              # 论文 I 算法主仓（Edge-IQA + LangGraph，与本仓同仓）
+├── doctor/paper1/              # 论文 I（算法、实验、文稿、文档、复现脚本；准备独立）
 ├── dependency.repos            # 外部依赖 VCS 清单（libfranka 0.20.4, franka_description 2.7.0）
 ├── .cursorrules                # 中文交互规则
 ├── .clang-format               # Chromium style (C++11, 100 cols)
@@ -180,7 +180,7 @@ Publishes `franka_msgs/FrankaRobotState` at full 1kHz. Convenience topics config
 - **Launch**: `ros2 run franka_api_server api_server`
 - **Config env vars**: `FRANKA_API_HOST`, `FRANKA_API_PORT`, `FRANKA_API_KEY`, `FRANKA_API_WS_PUBLISH_RATE`
 
-Paper I 专用环境变量（见 `docs-zh/paper1/V19/ENV.md`）：
+Paper I 专用环境变量（见 `doctor/paper1/docs-zh/V19/ENV.md`）：
 
 | 环境变量 | 默认值 | 说明 |
 |----------|--------|------|
@@ -295,7 +295,7 @@ ros2 launch franka_api_server api_server.launch.py
 
 - **English**: README.md, docs/
 - **Chinese**: docs-zh/（快速入门、安装指南、MoveIt 研究等）
-- **Paper I 专项**: docs-zh/paper1/V19/（论文大纲、科研规划、技术方案）
+- **Paper I 专项**: doctor/paper1/（算法与 `docs-zh/V19/` 大纲、科研规划、技术方案）
 - **Per-package**: */doc/index.rst or */README.md
 - **Official**: https://frankarobotics.github.io/docs
 

@@ -60,7 +60,7 @@
 - `graphical_abstract.md`（英文）
 - `credit_roles.md`
 - `highlights.txt`
-- `../../../docs-zh/paper1/V19/samples/run_001.sample.jsonl`
+- `../../docs-zh/V19/samples/run_001.sample.jsonl`
 - `../../supplementary/online_walkthrough.md`
 - `../../reviews/20260603-213904/执行摘要.md`
 

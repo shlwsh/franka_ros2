@@ -11,7 +11,7 @@
 |------|------|------|
 | **L0 机器可读** | `../experiments/results/*.json`、`main_seed*.csv` | 脚本、LaTeX、论文 Table II 唯一数据源 |
 | **L1 人类可读汇总** | 本目录 `验证结果_*.md` | 导师/学生速查；由脚本从 L0 生成 |
-| **L2 叙事解读** | [`study/`](./study/README.md) | 概念、答辩、架构；引用 L0/L1，不引用 `docs-zh/paper1/论文I_*` |
+| **L2 叙事解读** | [`study/`](./study/README.md) | 概念、答辩、架构；引用 L0/L1，不引用 `docs-zh/论文I_*` |
 
 ---
 
@@ -61,4 +61,4 @@ python3 scripts/paper1_summarize_full_run.py
 概念与答辩：[study/README.md](./study/README.md)（读者入口）  
 维护流程：`.cursor/skills/paper1-study-handbook/`（Agent 刷新 L2 手册）
 
-旧路径 `docs-zh/paper1/study/` 已弃用，仅保留跳转 stub。
+旧路径 `docs-zh/study/` 已弃用，仅保留跳转 stub。

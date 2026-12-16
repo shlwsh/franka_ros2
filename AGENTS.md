@@ -47,7 +47,7 @@ C++ 遵循 `.clang-format`：基于 Chromium，使用 C++11，列宽 100，自�
 | `paper1-multi-agent-review` | 多角色模拟审稿；**自包含技能包**见 `.cursor/skills/paper1-multi-agent-review/`（可复制移植） |
 | `paper1-study-handbook` | 从 `doctor/paper1` 单一数据出口生成/刷新 `doctor/paper1/docs/study/` 学习手册；见 `.cursor/skills/paper1-study-handbook/` |
 
-设计说明见各技能包内 README；`docs-zh/paper1/agent-check/` 为 multi-agent-review 镜像。
+技能正文在 `doctor/paper1/.cursor/skills/`，`.cursor/skills` 通过符号链接仍能找到它们。设计说明见各技能包内 README。`doctor/paper1/docs-zh/agent-check/` 为 multi-agent-review 镜像。
 
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence

@@ -44,4 +44,4 @@ python3 experiments/run_matrix_tcm.py --baseline B2 --seed 0 --n-frames 20
 |------|------|
 | τ calibration | `experiments/results/recommended_tau.json` |
 | Main matrix | `experiments/results/main_seed0_detail.csv` |
-| Sample JSONL | `docs-zh/paper1/V19/samples/run_001.sample.jsonl` |
+| Sample JSONL | `docs-zh/V19/samples/run_001.sample.jsonl` |

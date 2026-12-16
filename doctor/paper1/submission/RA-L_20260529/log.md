@@ -60,6 +60,6 @@
 - `cover_letter.md`
 - `graphical_abstract.md`
 - `credit_roles.md`
-- `../../../docs-zh/paper1/V19/samples/run_001.sample.jsonl`
+- `../../docs-zh/V19/samples/run_001.sample.jsonl`
 - `../../supplementary/online_walkthrough.md`
 - `../../reviews/20260603-213904/执行摘要.md`

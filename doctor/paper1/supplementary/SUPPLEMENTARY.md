@@ -116,7 +116,7 @@ python3 experiments/run_matrix_tcm.py --config experiments/configs/main_exp_nr.y
 
 ## §E 部署与网关
 
-**环境变量**：`PAPER1_MODE`, `PAPER1_ROOT`, `PAPER1_IQA_SUBPROCESS`, `PAPER1_VISION_THRESHOLD_TAU`（见 `docs-zh/paper1/V19/ENV.md`）。
+**环境变量**：`PAPER1_MODE`, `PAPER1_ROOT`, `PAPER1_IQA_SUBPROCESS`, `PAPER1_VISION_THRESHOLD_TAU`（见 `docs-zh/V19/ENV.md`）。
 
 **API**：`/api/v1/vision/evaluate`, `/api/v1/motion/skills/{name}`。
 
